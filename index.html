@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarWash Wise • Best Time to Wash</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        .header-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .car-bg {
+            background: linear-gradient(135deg, #0f172a 0%, #1e2937 100%);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white">
+    <div class="max-w-2xl mx-auto min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="car-bg py-8 px-6 border-b border-zinc-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-500 rounded-2xl flex items-center justify-center text-2xl">
+                        🚗
+                    </div>
+                    <div>
+                        <h1 class="header-font text-3xl font-semibold tracking-tight">CarWash Wise</h1>
+                        <p class="text-zinc-400 text-sm">Never wash at the wrong time again</p>
+                    </div>
+                </div>
+                <button onclick="getCurrentLocation()" 
+                        class="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 px-4 py-2 rounded-2xl text-sm transition-colors">
+                    <i class="fas fa-location-dot"></i>
+                    <span id="location-btn-text">My Location</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 p-6 space-y-8">
+            <!-- Inputs -->
+            <div class="space-y-6">
+                <!-- Location -->
+                <div>
+                    <label class="block text-sm font-medium text-zinc-400 mb-2">Your Location</label>
+                    <div class="flex gap-3">
+                        <input id="zip-input" 
+                               type="text" 
+                               placeholder="ZIP Code or City (e.g. 90210 or Los Angeles)"
+                               class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-blue-500 rounded-3xl px-5 py-4 outline-none text-lg">
+                        <button onclick="fetchWeather()"
+                                class="bg-blue-600 hover:bg-blue-500 px-8 rounded-3xl font-medium transition-colors">
+                            Go
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Frequency -->
+                <div>
+                    <label class="block text-sm font-medium text-zinc-400 mb-2">How often do you want to wash?</label>
+                    <div class="grid grid-cols-3 gap-3" id="frequency-options">
+                        <button onclick="selectFrequency(this)" data-freq="weekly" 
+                                class="freq-btn active bg-zinc-900 hover:bg-zinc-800 border-2 border-blue-500 rounded-3xl py-4 text-center transition-all">
+                            <div class="text-lg font-medium">Weekly</div>
+                            <div class="text-xs text-zinc-500">1× per week</div>
+                        </button>
+                        <button onclick="selectFrequency(this)" data-freq="biweekly" 
+                                class="freq-btn bg-zinc-900 hover:bg-zinc-800 border-2 border-transparent rounded-3xl py-4 text-center transition-all">
+                            <div class="text-lg font-medium">2-3× week</div>
+                            <div class="text-xs text-zinc-500">Frequent</div>
+                        </button>
+                        <button onclick="selectFrequency(this)" data-freq="monthly" 
+                                class="freq-btn bg-zinc-900 hover:bg-zinc-800 border-2 border-transparent rounded-3xl py-4 text-center transition-all">
+                            <div class="text-lg font-medium">Monthly</div>
+                            <div class="text-xs text-zinc-500">2-4× month</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div id="results" class="hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold header-font" id="city-name"></h2>
+                    <div onclick="fetchWeather()" class="text-blue-400 hover:text-blue-300 cursor-pointer text-sm flex items-center gap-1">
+                        <i class="fas fa-sync"></i> Refresh
+                    </div>
+                </div>
+
+                <!-- Next Best Wash -->
+                <div class="bg-zinc-900 rounded-3xl p-6 mb-6 border border-emerald-500/30">
+                    <div class="flex items-start gap-4">
+                        <div class="text-5xl">🌤️</div>
+                        <div class="flex-1">
+                            <div class="text-emerald-400 text-sm font-medium tracking-widest">NEXT BEST TIME</div>
+                            <div id="best-day" class="text-4xl font-semibold header-font mt-1"></div>
+                            <div id="best-desc" class="text-zinc-400 mt-2"></div>
+                            
+                            <div class="mt-6 grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span class="text-zinc-500">Chance of rain</span>
+                                    <div id="rain-chance" class="text-xl font-medium"></div>
+                                </div>
+                                <div>
+                                    <span class="text-zinc-500">Temp</span>
+                                    <div id="temp" class="text-xl font-medium"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7-Day Forecast -->
+                <h3 class="text-lg font-medium mb-4 flex items-center gap-2">
+                    <i class="fas fa-calendar"></i> 7-Day Outlook
+                </h3>
+                <div id="forecast-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="text-center py-16 text-zinc-500">
+                <div class="text-6xl mb-6">🚘</div>
+                <p class="text-xl">Enter your location to get personalized wash recommendations</p>
+                <p class="text-sm mt-2">We use forecast data to avoid rain and find perfect dry windows</p>
+            </div>
+        </main>
+
+        <!-- Footer Tips -->
+        <footer class="p-6 text-xs text-zinc-500 border-t border-zinc-800">
+            <div class="flex gap-6">
+                <div>💡 Tip: Wash in the shade and when no rain is forecast for 48 hours</div>
+            </div>
+            <div class="mt-4 text-[10px]">Weather data from Open-Meteo • Built as a demo for you</div>
+        </footer>
+    </div>
+
+    <script>
+        let currentLat = null;
+        let currentLon = null;
+        let currentFrequency = "weekly";
+
+        function selectFrequency(el) {
+            document.querySelectorAll('.freq-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-blue-500');
+                btn.classList.add('border-transparent');
+            });
+            el.classList.add('active', 'border-blue-500');
+            currentFrequency = el.dataset.freq;
+        }
+
+        async function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser");
+                return;
+            }
+            
+            document.getElementById("location-btn-text").innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+            
+            navigator.geolocation.getCurrentPosition(async (position) => {
+                currentLat = position.coords.latitude;
+                currentLon = position.coords.longitude;
+                await fetchWeather(true);
+            }, () => {
+                alert("Unable to get your location. Please enter ZIP or city manually.");
+                document.getElementById("location-btn-text").textContent = "My Location";
+            });
+        }
+
+        async function fetchWeather(useCoords = false) {
+            const input = document.getElementById("zip-input").value.trim();
+            
+            if (!useCoords && !input && !currentLat) {
+                alert("Please enter a location or use current location");
+                return;
+            }
+
+            let url = "https://api.open-meteo.com/v1/forecast?";
+            
+            if (useCoords && currentLat && currentLon) {
+                url += `latitude=\( {currentLat}&longitude= \){currentLon}`;
+            } else if (input) {
+                // For simplicity, try to geocode via a free service or just use coords if available
+                // In a real app you'd use a proper geocoding API. Here we'll simulate with LA if needed
+                if (input.toLowerCase().includes("los") || input.includes("90210")) {
+                    currentLat = 34.05;
+                    currentLon = -118.24;
+                } else {
+                    // Default to a major city or alert
+                    alert("For this demo, try 'Los Angeles' or use geolocation.");
+                    return;
+                }
+                url += `latitude=\( {currentLat}&longitude= \){currentLon}`;
+            } else {
+                return;
+            }
+
+            url += "&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=8";
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                renderResults(data);
+            } catch (e) {
+                console.error(e);
+                alert("Failed to fetch weather. Please check your connection.");
+            }
+        }
+
+        function getWeatherEmoji(code) {
+            const codes = {
+                0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️",
+                45: "🌫️", 48: "🌫️",
+                51: "🌧️", 53: "🌧️", 55: "🌧️",
+                61: "🌧️", 63: "🌧️", 65: "🌧️",
+                71: "❄️", 73: "❄️", 75: "❄️",
+                80: "🌦️", 81: "🌦️", 82: "⛈️"
+            };
+            return codes[code] || "🌥️";
+        }
+
+        function renderResults(data) {
+            document.getElementById("empty-state").classList.add("hidden");
+            document.getElementById("results").classList.remove("hidden");
+
+            const daily = data.daily;
+            const cityEl = document.getElementById("city-name");
+            
+            // For demo purposes
+            cityEl.textContent = "Los Angeles, CA";
+
+            // Find best wash days
+            let bestDays = [];
+            
+            for (let i = 0; i < daily.time.length; i++) {
+                const precip = daily.precipitation_probability_max[i];
+                const tempMax = daily.temperature_2m_max[i];
+                const dayName = new Date(daily.time[i]).toLocaleDateString('en-US', { weekday: 'long' });
+                
+                // Score: low precip is good, mild temp is good
+                let score = 100 - precip;
+                if (tempMax > 95 || tempMax < 40) score -= 20;
+                
+                bestDays.push({
+                    day: dayName,
+                    date: daily.time[i],
+                    precip: precip,
+                    tempMax: tempMax,
+                    tempMin: daily.temperature_2m_min[i],
+                    code: daily.weathercode[i],
+                    score: score,
+                    emoji: getWeatherEmoji(daily.weathercode[i])
+                });
+            }
+
+            // Sort by score descending
+            bestDays.sort((a, b) => b.score - a.score);
+
+            // Next best (tomorrow or soon)
+            const nextBest = bestDays[0];
+            
+            document.getElementById("best-day").innerHTML = `
+                ${nextBest.emoji} ${nextBest.day}
+            `;
+            document.getElementById("best-desc").textContent = 
+                `High of ${Math.round(nextBest.tempMax)}°F • Perfect dry window`;
+            document.getElementById("rain-chance").innerHTML = 
+                `${nextBest.precip}% <span class="text-xs text-zinc-500">chance of rain</span>`;
+            document.getElementById("temp").textContent = `${Math.round(nextBest.tempMin)}° — ${Math.round(nextBest.tempMax)}°F`;
+
+            // Render 7-day list
+            const container = document.getElementById("forecast-list");
+            container.innerHTML = "";
+
+            bestDays.slice(0, 7).forEach(day => {
+                const isBest = day.score > 85;
+                
+                const div = document.createElement("div");
+                div.className = `flex items-center justify-between bg-zinc-900/70 hover:bg-zinc-900 p-4 rounded-2xl transition-colors ${isBest ? 'border border-emerald-500/40' : ''}`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="text-3xl w-10">${day.emoji}</div>
+                        <div>
+                            <div class="font-medium">${day.day}</div>
+                            <div class="text-xs text-zinc-500">${new Date(day.date).toLocaleDateString('en-US', {month:'short', day:'numeric'})}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-sm">${Math.round(day.tempMax)}°F</div>
+                        <div class="text-xs ${day.precip > 30 ? 'text-orange-400' : 'text-emerald-400'}">
+                            ${day.precip}% rain
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Auto demo with Los Angeles on load
+        window.onload = () => {
+            // Preload LA
+            currentLat = 34.0522;
+            currentLon = -118.2437;
+            setTimeout(() => {
+                fetchWeather(true);
+            }, 800);
+        };
+    </script>
+</body>
+</html>
